@@ -1,3 +1,3 @@
-from .segments import ml_router
+from .eda import eda_router
 
-__all__ = ["ml_router"]
+__all__ = ["eda_router"]

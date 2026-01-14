@@ -23,6 +23,12 @@ class Settings(BaseSettings):
 
     OLLAMA_API_KEY: str
 
+    POSTGRES_HOST: str = "localhost"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_DB: str = "postgres"
+    POSTGRES_USER: str = "postgres"
+    POSTGRES_PASSWORD: str = "postgres"
+
     APPLICATION_PORT: int = 8001
     HEALTH_APP_PORT: int = 8002
 
@@ -40,6 +46,18 @@ class Settings(BaseSettings):
             value = getattr(self, field, None)
             if value is not None:
                 os.environ[field] = str(value)
+
+    @property
+    def postgres_dsn(self) -> str:
+        return (
+            "dbname={db} user={user} password={password} host={host} port={port}"
+        ).format(
+            db=self.POSTGRES_DB,
+            user=self.POSTGRES_USER,
+            password=self.POSTGRES_PASSWORD,
+            host=self.POSTGRES_HOST,
+            port=self.POSTGRES_PORT,
+        )
 
 
 settings = Settings()

@@ -226,3 +226,4 @@ pip-selfcheck.json
 !cicd/*
 
 /data/postgres_data
+/data/plots

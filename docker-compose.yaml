@@ -4,7 +4,7 @@ services:
     container_name: llm_bot_db
     restart: always
     env_file:
-      - ./.env.db
+      - ./.env
     volumes:
       - ./data/postgres_data:/var/lib/postgresql/data
       - ./data/init.sql:/docker-entrypoint-initdb.d/init.sql
