@@ -6,7 +6,9 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import ORJSONResponse
+from telegram import Update
 
+from src.bot.app import build_application
 from src.configurations.settings import settings
 from src.routers import v1_router
 from src.utils.logging import logger
@@ -37,12 +39,30 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager"""
     logger.info("Starting application...")
 
+    tg_app = build_application()
+
+    await tg_app.initialize()
+    await tg_app.start()
+
+    await tg_app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+
+    logger.info("Telegram bot polling started")
+
     # Start health server в отдельном потоке
     health_thread = threading.Thread(target=_start_health_server, daemon=True)
     health_thread.start()
     logger.info(f"Health server started on port {settings.HEALTH_APP_PORT}")
 
-    yield
+    try:
+        yield
+    finally:
+        logger.info("Shutting down application...")
+
+        await tg_app.updater.stop()
+        await tg_app.stop()
+        await tg_app.shutdown()
+
+        logger.info("Telegram bot stopped")
 
     logger.info("Shutting down application...")
 

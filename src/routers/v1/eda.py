@@ -9,6 +9,8 @@ from src.schemas.eda import (
     ColumnDescription,
     ColumnDescriptionRequest,
     ColumnDescriptionResponse,
+    DatasetListResponse,
+    DatasetSummary,
     QueryRequest,
     QueryResponse,
     UploadDatasetResponse,
@@ -28,6 +30,26 @@ eda_router = APIRouter(tags=["EDA"], prefix="/eda")
 
 DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 PLOT_DIR = DATA_DIR / "plots"
+
+
+@eda_router.get(
+    "/datasets/list",
+    status_code=status.HTTP_200_OK,
+    response_model=DatasetListResponse,
+)
+async def list_datasets(user_id: int) -> DatasetListResponse:
+    store = default_data_store()
+    records = store.list_datasets_for_user(user_id)
+    datasets = [
+        DatasetSummary(
+            dataset_id=record.id,
+            filename=record.filename,
+            row_count=record.row_count,
+            created_at=record.created_at,
+        )
+        for record in records
+    ]
+    return DatasetListResponse(user_id=user_id, datasets=datasets)
 
 
 @eda_router.post(

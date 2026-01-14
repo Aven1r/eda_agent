@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "postgres"
     POSTGRES_USER: str = "postgres"
     POSTGRES_PASSWORD: str = "postgres"
+    
+    TELEGRAM_BOT_TOKEN: Optional[str] = None
+    EDA_API_BASE_URL: str = "http://localhost:8001/api/v1"
 
     APPLICATION_PORT: int = 8001
     HEALTH_APP_PORT: int = 8002
@@ -41,6 +44,8 @@ class Settings(BaseSettings):
         fields_to_export = [
             "OLLAMA_API_KEY",
             "LOCAL_LLM_NAME",
+            "TELEGRAM_BOT_TOKEN",
+            "EDA_API_BASE_URL",
         ]
         for field in fields_to_export:
             value = getattr(self, field, None)

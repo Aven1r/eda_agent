@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -11,7 +12,6 @@ from matplotlib import pyplot as plt
 from src.schemas.states import ColumnType
 from src.services.llm import llm
 from src.utils.logging import logger
-
 
 plt.switch_backend("Agg")
 
@@ -39,9 +39,7 @@ def describe_dataframe(df: pd.DataFrame, sample_size: int = 5) -> List[ColumnInf
     for column in df.columns:
         series = df[column]
         inferred = infer_column_type(series)
-        sample_values = (
-            series.dropna().astype(str).unique().tolist()[:sample_size]
-        )
+        sample_values = series.dropna().astype(str).unique().tolist()[:sample_size]
         columns.append(
             ColumnInfo(
                 name=column,
@@ -73,6 +71,7 @@ def generate_column_descriptions(
         response = llm.invoke(prompt)
         content = response.content if hasattr(response, "content") else str(response)
         data = json.loads(content)
+        data = _parse_llm_json(content)
         return {item["name"]: item["description"] for item in data.get("columns", [])}
     except Exception as exc:
         logger.warning(f"Failed to generate column descriptions via LLM: {exc}")
@@ -92,9 +91,7 @@ def summarize_dataframe(df: pd.DataFrame) -> Dict[str, Any]:
                 "max": float(series.max()) if series.count() else None,
             }
         else:
-            value_counts = (
-                series.dropna().astype(str).value_counts().head(5).to_dict()
-            )
+            value_counts = series.dropna().astype(str).value_counts().head(5).to_dict()
             summary[column] = {"type": "category", "top_values": value_counts}
     return summary
 
@@ -122,7 +119,15 @@ def request_query_analysis(
     try:
         response = llm.invoke(prompt)
         content = response.content if hasattr(response, "content") else str(response)
-        return json.loads(content)
+        data = _parse_llm_json(content)
+        return {
+            "status": data.get("status", "decline"),
+            "answer": data.get("answer"),
+            "plot_type": data.get("plot_type", "none"),
+            "plot_columns": data.get("plot_columns", []),
+            "code": data.get("code"),
+            "decline_reason": data.get("decline_reason"),
+        }
     except Exception as exc:
         logger.warning(f"LLM query analysis failed: {exc}")
         return {
@@ -225,3 +230,13 @@ def generate_plot_code(plot_type: str, plot_columns: List[str]) -> str:
             "plt.show()\\n"
         )
     return "# Plot could not be generated with the given inputs."
+
+
+def _parse_llm_json(content: str) -> Dict[str, Any]:
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", content, re.DOTALL)
+        if match:
+            return json.loads(match.group(0))
+        raise

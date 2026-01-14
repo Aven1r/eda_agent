@@ -7,24 +7,6 @@ from pydantic import BaseModel, Field
 from src.schemas.states import ColumnType, QueryStatus
 
 
-class TableSchemaUpdateRequest(BaseModel):
-    """Used when user manually edits column desc/type (S5B_EDIT_COLUMN)"""
-
-    column_name: str
-    new_description: Optional[str] = None
-    new_type: Optional[ColumnType] = None
-
-
-class LLMFillRequest(BaseModel):
-    """Trigger S4_LLM_FILL"""
-
-    table_id: int
-    context: Optional[str] = Field(
-        None, description="Optional user context about the dataset"
-    )
-
-
-# --- Querying (S6, S7, S7B, S8) ---
 class QueryRequest(BaseModel):
     """User sends text query (S6_QUERY_MODE)"""
 

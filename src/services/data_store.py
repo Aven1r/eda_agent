@@ -84,9 +84,7 @@ class DataStore:
             created_at=created_at,
         )
 
-    def get_dataset(
-        self, dataset_id: int, telegram_id: int
-    ) -> Optional[DatasetRecord]:
+    def get_dataset(self, dataset_id: int, telegram_id: int) -> Optional[DatasetRecord]:
         with self._connect() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -115,6 +113,38 @@ class DataStore:
             row_count=row[4],
             created_at=row[5],
         )
+
+    def list_datasets_for_user(self, telegram_id: int) -> list[DatasetRecord]:
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT
+                        t.id,
+                        t.owner_id,
+                        t.file_name,
+                        t.file_content,
+                        t.row_count,
+                        t.created_at
+                    FROM user_tables t
+                    JOIN users u ON u.id = t.owner_id
+                    WHERE u.telegram_id = %s
+                    ORDER BY t.created_at DESC
+                    """,
+                    (telegram_id,),
+                )
+                rows = cursor.fetchall()
+        return [
+            DatasetRecord(
+                id=row[0],
+                user_id=row[1],
+                filename=row[2],
+                file_content=bytes(row[3]),
+                row_count=row[4],
+                created_at=row[5],
+            )
+            for row in rows
+        ]
 
     def upsert_columns(
         self,
@@ -165,6 +195,7 @@ class DataStore:
             }
             for row in rows
         ]
+
 
 def default_data_store() -> DataStore:
     return DataStore(dsn=settings.postgres_dsn)

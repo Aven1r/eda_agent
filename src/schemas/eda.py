@@ -1,8 +1,21 @@
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
 from src.schemas.states import ColumnType
+
+
+class DatasetSummary(BaseModel):
+    dataset_id: int
+    filename: str
+    row_count: int
+    created_at: datetime
+
+
+class DatasetListResponse(BaseModel):
+    user_id: int
+    datasets: List[DatasetSummary]
 
 
 class UploadDatasetResponse(BaseModel):
